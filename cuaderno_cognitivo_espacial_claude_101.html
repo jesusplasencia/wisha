@@ -1,0 +1,2046 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Claude 101 · Cuaderno Cognitivo Espacial</title>
+
+  <!-- Google Fonts: Editorial Serif, Sans técnica, Manuscrita orgánica y Monospace -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS para utilidades responsivas -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* =========================================================
+       DESIGN TOKENS: ANTHROPIC WARM EDITORIAL + CUADERNO ANALÓGICO
+       ========================================================= */
+    :root {
+      --paper-bg: #F6F2EA;
+      --paper-card: #FFFDF9;
+      --ink-charcoal: #1E1D1B;
+      --ink-muted: #5C5852;
+      --accent-clay: #C96442;
+      --accent-clay-soft: #F4E2D9;
+      --postit-yellow: #FBF0B2;
+      --sage-green: #DCE7DC;
+      --ink-blue: #2C4A70;
+      --border-hairline: rgba(30, 29, 27, 0.12);
+      --shadow-card: 0 2px 10px rgba(30, 29, 27, 0.05), 0 1px 2px rgba(30, 29, 27, 0.04);
+      --shadow-note: 2px 5px 14px rgba(30, 29, 27, 0.09);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--paper-bg);
+      color: var(--ink-charcoal);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-serif-editorial {
+      font-family: 'Instrument Serif', Georgia, serif;
+    }
+    .font-hand {
+      font-family: 'Caveat', cursive;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Fondo de papel crema cálido con cuadrícula de puntos sutil */
+    .dot-grid-canvas {
+      background-color: var(--paper-bg);
+      background-image: radial-gradient(rgba(30, 29, 27, 0.14) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+
+    /* =========================================================
+       NODOS DE TÉRMINOS CLAVE (Editorial / Limpio)
+       ========================================================= */
+    .concept-node {
+      background: var(--paper-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 14px;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, opacity 0.25s ease;
+    }
+
+    .concept-node:hover {
+      box-shadow: 0 8px 24px rgba(30, 29, 27, 0.09);
+      border-color: rgba(201, 100, 66, 0.45);
+    }
+
+    .concept-node.is-pareto {
+      border-top: 3px solid var(--accent-clay);
+    }
+
+    /* Modo Evocación Activa: difumina la definición técnica */
+    body.recall-mode .concept-definition {
+      filter: blur(7px);
+      user-select: none;
+      opacity: 0.35;
+      transition: filter 0.25s ease, opacity 0.25s ease;
+    }
+
+    body.recall-mode .concept-node:hover .concept-definition,
+    body.recall-mode .concept-node.revealed .concept-definition {
+      filter: blur(0);
+      opacity: 1;
+    }
+
+    body.recall-mode .recall-hint {
+      display: inline-flex;
+    }
+    .recall-hint {
+      display: none;
+    }
+
+    /* =========================================================
+       ELEMENTOS HUMANOS / IMPERFECTOS (Analógico / Orgánico)
+       ========================================================= */
+    .human-bridge {
+      position: relative;
+      border-radius: 4px 10px 6px 8px;
+      box-shadow: var(--shadow-note);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+    }
+
+    .human-bridge:hover {
+      z-index: 35 !important;
+      box-shadow: 4px 10px 22px rgba(30, 29, 27, 0.14);
+    }
+
+    /* Cinta adhesiva semitransparente (Washi tape) */
+    .washi-tape {
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-1.8deg);
+      width: 74px;
+      height: 20px;
+      background: rgba(235, 224, 200, 0.72);
+      border-left: 1px dashed rgba(30, 29, 27, 0.14);
+      border-right: 1px dashed rgba(30, 29, 27, 0.14);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+      backdrop-filter: blur(1px);
+      pointer-events: none;
+    }
+
+    .washi-tape.clay {
+      background: rgba(201, 100, 66, 0.28);
+      transform: translateX(-50%) rotate(2.2deg);
+    }
+
+    .washi-tape.sage {
+      background: rgba(154, 184, 154, 0.45);
+      transform: translateX(-50%) rotate(-3deg);
+    }
+
+    /* Variantes de estilo para puentes humanos */
+    .bridge-postit {
+      background: var(--postit-yellow);
+      border: 1px solid rgba(180, 155, 50, 0.25);
+    }
+
+    .bridge-margin {
+      background: #FCF9F2;
+      border: 1.5px dashed rgba(44, 74, 112, 0.35);
+      color: var(--ink-blue);
+    }
+
+    .bridge-error {
+      background: #FDF6F3;
+      border: 1px solid rgba(201, 100, 66, 0.32);
+    }
+
+    .bridge-warning {
+      background: var(--sage-green);
+      border: 1px solid rgba(44, 74, 112, 0.22);
+    }
+
+    .bridge-sketch {
+      background: #FFFDF8;
+      border: 1px solid rgba(30, 29, 27, 0.18);
+    }
+
+    /* Tachadura imperfecta de errores previos */
+    .hand-strike {
+      position: relative;
+      color: #8A5A4A;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .hand-strike::after {
+      content: "";
+      position: absolute;
+      left: -3px;
+      right: -3px;
+      top: 52%;
+      height: 2.2px;
+      background: var(--accent-clay);
+      transform: rotate(-1.5deg);
+      border-radius: 4px;
+      opacity: 0.85;
+    }
+
+    /* Resaltado imperfecto de marcador */
+    .marker-highlight {
+      background: linear-gradient(104deg, rgba(251, 240, 178, 0) 0.9%, rgba(251, 240, 178, 0.92) 2.4%, rgba(251, 240, 178, 0.72) 96%, rgba(251, 240, 178, 0) 98%);
+      padding: 0 4px;
+      border-radius: 3px;
+    }
+
+    /* =========================================================
+       LAYOUT ESPACIAL (DESKTOP) VS FLUJO ORGÁNICO (MÓVIL)
+       ========================================================= */
+    .spatial-board {
+      position: relative;
+      width: 1140px;
+      height: 1320px;
+      margin: 0 auto;
+    }
+
+    .spatial-board .concept-node,
+    .spatial-board .human-bridge {
+      position: absolute;
+    }
+
+    .spatial-board .concept-node {
+      width: 315px;
+      z-index: 15;
+    }
+
+    .spatial-board .human-bridge {
+      width: 280px;
+      z-index: 22;
+      cursor: grab;
+    }
+    .spatial-board .human-bridge:active {
+      cursor: grabbing;
+    }
+
+    #connectors-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    @media (max-width: 1023px) {
+      .spatial-board {
+        width: 100% !important;
+        height: auto !important;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        padding: 14px 12px 64px 12px;
+      }
+
+      .spatial-board .concept-node,
+      .spatial-board .human-bridge {
+        position: relative !important;
+        left: auto !important;
+        top: auto !important;
+        width: 100% !important;
+        max-width: 560px;
+        margin: 0 auto;
+        cursor: default;
+      }
+
+      .spatial-board .human-bridge {
+        width: 92% !important;
+      }
+
+      #connectors-svg {
+        display: none;
+      }
+    }
+
+    /* =========================================================
+       AUDIO WAVEFORM & ANIMACIONES SUTILES
+       ========================================================= */
+    @keyframes pulse-rec {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.28); opacity: 0.55; }
+    }
+    .rec-dot {
+      animation: pulse-rec 1.2s infinite ease-in-out;
+    }
+
+    @keyframes bar-bounce {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .mini-wave span {
+      display: inline-block;
+      width: 2.5px;
+      height: 12px;
+      background: currentColor;
+      border-radius: 2px;
+      transform-origin: bottom;
+    }
+    .mini-wave.playing span:nth-child(1) { animation: bar-bounce 0.6s infinite 0.0s; }
+    .mini-wave.playing span:nth-child(2) { animation: bar-bounce 0.6s infinite 0.15s; }
+    .mini-wave.playing span:nth-child(3) { animation: bar-bounce 0.6s infinite 0.3s; }
+    .mini-wave.playing span:nth-child(4) { animation: bar-bounce 0.6s infinite 0.1s; }
+
+    /* Scrollbars discretas */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(30, 29, 27, 0.18);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(30, 29, 27, 0.32);
+    }
+
+    /* Libreta de campo (Mini-Bitácoras) */
+    .field-journal {
+      background-color: #FAF6EE;
+      background-image: linear-gradient(rgba(44, 74, 112, 0.06) 1px, transparent 1px);
+      background-size: 100% 28px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =========================================================
+       BARRA SUPERIOR DE CONTROLES DE ESTUDIO Y MEMORIA
+       ========================================================= -->
+  <header class="sticky top-0 z-40 bg-[#F6F2EA]/95 backdrop-blur-md border-b border-[#1E1D1B]/12 px-3 sm:px-5 py-2.5">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Marca / Título -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-[#C96442] text-[#FFFDF9] flex items-center justify-center shadow-sm shrink-0">
+          <!-- Icono orgánico de chispa / cuaderno -->
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.2 2.2m8.4 8.4 2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2"/>
+            <circle cx="12" cy="12" r="2.5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-serif-editorial text-xl sm:text-2xl leading-none tracking-tight text-[#1E1D1B]">
+              Claude 101 <span class="text-[#C96442] italic">Cuaderno Espacial</span>
+            </h1>
+            <span class="hidden md:inline-block font-mono-tech text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#1E1D1B]/6 text-[#5C5852]">
+              Neuro-Pareto
+            </span>
+          </div>
+          <p class="text-[11px] text-[#5C5852] hidden sm:block">
+            Conceptos clave + puentes humanos imperfectos + evocación por voz
+          </p>
+        </div>
+      </div>
+
+      <!-- Controles centrales y acciones -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Filtro Pareto -->
+        <div class="inline-flex rounded-xl bg-[#1E1D1B]/6 p-0.5 text-xs font-medium" role="group" aria-label="Filtro de módulos">
+          <button id="filter-all" class="px-2.5 py-1.5 rounded-lg bg-[#FFFDF9] text-[#1E1D1B] shadow-sm transition">
+            Todos (7)
+          </button>
+          <button id="filter-pareto" class="px-2.5 py-1.5 rounded-lg text-[#5C5852] hover:text-[#1E1D1B] transition flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#C96442]"></span>
+            Solo Pareto 20%
+          </button>
+        </div>
+
+        <!-- Toggle Modo Evocación Activa -->
+        <button id="toggle-recall" class="px-3 py-1.5 rounded-xl border border-[#1E1D1B]/15 bg-[#FFFDF9] hover:border-[#C96442] text-xs font-medium text-[#1E1D1B] flex items-center gap-1.5 transition" title="Oculta definiciones técnicas para practicar recuperación activa">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          <span id="recall-label">Evocación Activa</span>
+        </button>
+
+        <!-- Botón + Puente Humano -->
+        <button id="btn-open-bridge" class="px-3 py-1.5 rounded-xl bg-[#FBF0B2] hover:bg-[#F7E690] border border-[#1E1D1B]/15 text-xs font-semibold text-[#1E1D1B] flex items-center gap-1.5 shadow-sm transition">
+          <span class="font-hand text-base leading-none">+</span>
+          <span>Puente Humano</span>
+        </button>
+
+        <!-- Botón Prominente Grabar Evocación (Voz) -->
+        <button id="btn-open-voice" class="px-3.5 py-1.5 rounded-xl bg-[#C96442] hover:bg-[#B45434] text-[#FFFDF9] text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="9" y="2" width="6" height="11" rx="3"/>
+            <path d="M5 10v1a7 7 0 0 0 14 0v-1"/>
+            <line x1="12" y1="18" x2="12" y2="22"/>
+          </svg>
+          <span>Grabar Evocación</span>
+        </button>
+
+        <!-- Toggle Panel Mini-Bitácoras -->
+        <button id="btn-toggle-journal" class="px-3 py-1.5 rounded-xl border border-[#2C4A70]/25 bg-[#FFFDF9] hover:bg-[#2C4A70]/5 text-xs font-medium text-[#2C4A70] flex items-center gap-1.5 transition">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+          </svg>
+          <span>Bitácoras</span>
+          <span id="journal-count" class="font-mono-tech text-[10px] px-1.5 py-0.2 rounded-full bg-[#2C4A70]/12">2</span>
+        </button>
+
+        <!-- Restaurar estado inicial (discreto, con confirmación inline) -->
+        <button id="btn-reset-trigger" class="p-1.5 rounded-xl text-[#5C5852] hover:text-[#C96442] hover:bg-[#1E1D1B]/5 transition" title="Restaurar cuaderno inicial">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Banner discreto de confirmación de reset (sin window.confirm) -->
+    <div id="reset-confirm-bar" class="hidden max-w-[1600px] mx-auto mt-2 px-3 py-2 rounded-xl bg-[#FDF6F3] border border-[#C96442]/30 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <span class="text-[#1E1D1B]">¿Restaurar el cuaderno a sus 7 nodos, 4 puentes humanos, 2 notas de voz y 2 bitácoras originales?</span>
+      <div class="flex items-center gap-2">
+        <button id="btn-reset-cancel" class="px-2.5 py-1 rounded-lg bg-[#FFFDF9] border border-[#1E1D1B]/15 text-[#5C5852]">Cancelar</button>
+        <button id="btn-reset-confirm" class="px-2.5 py-1 rounded-lg bg-[#C96442] text-white font-medium">Sí, restaurar</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       ÁREA PRINCIPAL: LIENZO ESPACIAL + PANEL LATERAL BITÁCORAS
+       ========================================================= -->
+  <div class="flex-1 flex relative overflow-hidden">
+    <!-- Contenedor desplazable del lienzo -->
+    <main class="flex-1 overflow-auto dot-grid-canvas relative" id="canvas-scroller">
+      <!-- Leyenda discreta superior -->
+      <div class="max-w-[1140px] mx-auto px-4 pt-4 pb-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5C5852]">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-sm bg-[#FFFDF9] border border-[#1E1D1B]/25 border-t-2 border-t-[#C96442]"></span>
+            Término Clave (Pareto 20%)
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-sm bg-[#FBF0B2] border border-[#1E1D1B]/20 -rotate-3"></span>
+            Puente Humano / Imperfecto (arrastrable en PC)
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#C96442]"></span>
+            Audio de Evocación adherido
+          </span>
+        </div>
+        <span class="font-hand text-base text-[#2C4A70] hidden sm:inline">
+          “No memorices el manual; construye puentes que tu cerebro reconozca al instante.”
+        </span>
+      </div>
+
+      <!-- Lienzo Espacial Interactivo -->
+      <div id="spatial-board" class="spatial-board">
+        <!-- Conectores SVG dibujados a mano -->
+        <svg id="connectors-svg" aria-hidden="true"></svg>
+        <!-- Nodos y Puentes renderizados por JS -->
+      </div>
+    </main>
+
+    <!-- =========================================================
+         PANEL LATERAL DERECHO: MINI-BITÁCORAS DE ESTUDIO
+         ========================================================= -->
+    <aside id="journal-panel" class="field-journal fixed lg:static right-0 top-[57px] bottom-0 z-30 w-full sm:w-[370px] border-l border-[#1E1D1B]/12 flex flex-col shadow-xl lg:shadow-none transition-transform duration-300 translate-x-full lg:translate-x-0">
+      <div class="p-4 border-b border-[#1E1D1B]/12 bg-[#FAF6EE]/95 flex items-center justify-between">
+        <div>
+          <h2 class="font-serif-editorial text-xl text-[#1E1D1B] leading-tight">Mini-Bitácoras de Estudio</h2>
+          <p class="text-[11px] text-[#5C5852]">Libreta de campo · Micro-reflexiones y clics mentales</p>
+        </div>
+        <button id="btn-close-journal" class="lg:hidden p-1.5 rounded-lg hover:bg-[#1E1D1B]/8 text-[#5C5852]" aria-label="Cerrar bitácoras">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Formulario rápido de nueva entrada -->
+      <div class="p-3.5 border-b border-[#1E1D1B]/10 bg-[#FFFDF9]/80">
+        <button id="btn-toggle-new-journal" class="w-full py-2 px-3 rounded-xl bg-[#2C4A70] hover:bg-[#223A59] text-[#FFFDF9] text-xs font-semibold flex items-center justify-center gap-1.5 transition shadow-sm">
+          <span>+ Nueva entrada en bitácora</span>
+        </button>
+
+        <form id="journal-form" class="hidden mt-3 space-y-2.5">
+          <!-- Estado cognitivo -->
+          <div>
+            <label class="block text-[10px] font-mono-tech uppercase tracking-wider text-[#5C5852] mb-1">Estado cognitivo</label>
+            <div class="grid grid-cols-2 gap-1.5" id="mood-selector">
+              <button type="button" data-mood="🧠 Lúcido" class="mood-btn px-2 py-1.5 rounded-lg text-xs border border-[#2C4A70] bg-[#2C4A70]/10 text-[#1E1D1B] font-medium text-left">🧠 Lúcido</button>
+              <button type="button" data-mood="⚡ Clic mental" class="mood-btn px-2 py-1.5 rounded-lg text-xs border border-[#1E1D1B]/12 bg-[#FFFDF9] text-[#5C5852] text-left">⚡ Clic mental</button>
+              <button type="button" data-mood="🌀 Confuso" class="mood-btn px-2 py-1.5 rounded-lg text-xs border border-[#1E1D1B]/12 bg-[#FFFDF9] text-[#5C5852] text-left">🌀 Confuso</button>
+              <button type="button" data-mood="🔥 En flujo" class="mood-btn px-2 py-1.5 rounded-lg text-xs border border-[#1E1D1B]/12 bg-[#FFFDF9] text-[#5C5852] text-left">🔥 En flujo</button>
+            </div>
+          </div>
+
+          <!-- Texto libre -->
+          <div>
+            <textarea id="journal-text" rows="3" required placeholder="Ej. Hoy por fin diferencié cuándo usar un Artifact frente a pegar código en el chat..." class="w-full rounded-xl border border-[#1E1D1B]/18 bg-[#FFFDF9] p-2.5 text-xs text-[#1E1D1B] focus:outline-none focus:border-[#C96442] resize-none"></textarea>
+          </div>
+
+          <!-- Conceptos vinculados -->
+          <div>
+            <label class="block text-[10px] font-mono-tech uppercase tracking-wider text-[#5C5852] mb-1">Vincular conceptos</label>
+            <div id="journal-concepts-chips" class="flex flex-wrap gap-1"></div>
+          </div>
+
+          <!-- Adjuntar audio existente -->
+          <div>
+            <label class="block text-[10px] font-mono-tech uppercase tracking-wider text-[#5C5852] mb-1">Adjuntar nota de voz (opcional)</label>
+            <select id="journal-voice-select" class="w-full rounded-lg border border-[#1E1D1B]/18 bg-[#FFFDF9] px-2.5 py-1.5 text-xs text-[#1E1D1B] focus:outline-none focus:border-[#C96442]">
+              <option value="">Sin audio adjunto</option>
+            </select>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" id="btn-cancel-journal" class="px-3 py-1.5 rounded-lg text-xs text-[#5C5852] hover:bg-[#1E1D1B]/5">Cancelar</button>
+            <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-[#C96442] hover:bg-[#B45434] text-white text-xs font-semibold">Guardar entrada</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Lista de entradas -->
+      <div id="journal-list" class="flex-1 overflow-y-auto p-3.5 space-y-3"></div>
+    </aside>
+  </div>
+
+  <!-- =========================================================
+       MODAL 1: DETALLE DE CONCEPTO + NOTAS DE VOZ ADHERIDAS
+       ========================================================= -->
+  <div id="modal-concept" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#1E1D1B]/45 backdrop-blur-xs p-3 sm:p-5">
+    <div class="bg-[#FFFDF9] border border-[#1E1D1B]/15 rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="p-5 border-b border-[#1E1D1B]/10 flex items-start justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1.5">
+            <span id="mc-module" class="font-mono-tech text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#1E1D1B]/6 text-[#5C5852]"></span>
+            <span id="mc-pareto" class="font-mono-tech text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#F4E2D9] text-[#C96442] font-semibold">20% Core · Pareto</span>
+          </div>
+          <h3 id="mc-title" class="font-serif-editorial text-3xl text-[#1E1D1B] leading-tight"></h3>
+        </div>
+        <button class="close-modal p-1.5 rounded-lg hover:bg-[#1E1D1B]/6 text-[#5C5852]" data-target="modal-concept">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-5">
+        <div>
+          <h4 class="font-mono-tech text-[10px] uppercase tracking-wider text-[#5C5852] mb-1.5">Idea Clave Estructural</h4>
+          <p id="mc-summary" class="text-sm text-[#1E1D1B] leading-relaxed"></p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-[#F6F2EA] border border-[#1E1D1B]/8">
+          <h4 class="font-mono-tech text-[10px] uppercase tracking-wider text-[#C96442] mb-1.5">Puntos críticos de examen</h4>
+          <ul id="mc-bullets" class="text-xs text-[#1E1D1B] space-y-1.5 list-disc pl-4"></ul>
+        </div>
+
+        <!-- Sección de Notas de Voz de este concepto -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <h4 class="font-mono-tech text-[10px] uppercase tracking-wider text-[#5C5852]">Notas de Voz para Evocar</h4>
+            <button id="mc-record-btn" class="px-3 py-1 rounded-lg bg-[#C96442] hover:bg-[#B45434] text-white text-xs font-medium flex items-center gap-1.5 transition">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/>
+              </svg>
+              Grabar aquí
+            </button>
+          </div>
+          <div id="mc-voices-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 2: CREAR PUENTE HUMANO / IMPERFECTO (+ MINI CANVAS)
+       ========================================================= -->
+  <div id="modal-bridge" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#1E1D1B]/45 backdrop-blur-xs p-3 sm:p-5">
+    <div class="bg-[#FFFDF9] border border-[#1E1D1B]/15 rounded-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div class="p-5 border-b border-[#1E1D1B]/10 flex items-center justify-between">
+        <div>
+          <h3 class="font-serif-editorial text-2xl text-[#1E1D1B]">Añadir Puente Humano</h3>
+          <p class="text-xs text-[#5C5852]">Crea una analogía, error tachado o garabato entre conceptos</p>
+        </div>
+        <button class="close-modal p-1.5 rounded-lg hover:bg-[#1E1D1B]/6 text-[#5C5852]" data-target="modal-bridge">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="bridge-form" class="p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[10px] font-mono-tech uppercase tracking-wider text-[#5C5852] mb-1">Concepto A</label>
+            <select id="bridge-from" class="w-full rounded-xl border border-[#1E1D1B]/18 bg-[#FFFDF9] px-3 py-2 text-xs text-[#1E1D1B]"></select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-mono-tech uppercase tracking-wider text-[#5C5852] mb-1">Concepto B (o libre)</label>
+            <select id="bridge-to" class="w-full rounded-xl border border-[#1E1D1B]/18 bg-[#FFFDF9] px-3 py-2 text-xs text-[#1E1D1B]"></select>
+          </div>
+        </div>
+
+        <!-- Selector de estilo -->
+        <div>
+          <label class="block text-[10px] font-mono-tech uppercase tracking-wider text-[#5C5852] mb-1.5">Estilo analógico</label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="bridge-style-picker">
+            <button type="button" data-style="postit" class="style-opt px-2.5 py-2 rounded-xl border-2 border-[#C96442] bg-[#FBF0B2] text-xs font-medium text-[#1E1D1B]">Post-it</button>
+            <button type="button" data-style="margin" class="style-opt px-2.5 py-2 rounded-xl border border-[#1E1D1B]/15 bg-[#FCF9F2] text-xs font-medium text-[#2C4A70]">Al margen</button>
+            <button type="button" data-style="error" class="style-opt px-2.5 py-2 rounded-xl border border-[#1E1D1B]/15 bg-[#FDF6F3] text-xs font-medium text-[#C96442]">Error tachado</button>
+            <button type="button" data-style="sketch" class="style-opt px-2.5 py-2 rounded-xl border border-[#1E1D1B]/15 bg-[#FFFDF8] text-xs font-medium text-[#1E1D1B]">Mini-dibujo</button>
+          </div>
+        </div>
+
+        <!-- Texto del puente -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-[10px] font-mono-tech uppercase tracking-wider text-[#5C5852]">Nota manuscrita</label>
+            <span class="text-[10px] text-[#5C5852]">Usa <code class="font-mono-tech bg-[#1E1D1B]/6 px-1 rounded">~~error~~</code> para tachar</span>
+          </div>
+          <textarea id="bridge-text" rows="3" placeholder="Ej. ~~Pensé que Skills era un chat guardado~~ → Es un ritual reutilizable que Claude sigue paso a paso." class="w-full rounded-xl border border-[#1E1D1B]/18 bg-[#FFFDF9] p-3 font-hand text-xl leading-snug text-[#1E1D1B] focus:outline-none focus:border-[#C96442]"></textarea>
+        </div>
+
+        <!-- Mini Canvas de Dibujo a Mano Alzada -->
+        <div id="sketch-container" class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-[10px] font-mono-tech uppercase tracking-wider text-[#5C5852]">Garabato rápido opcional (dibuja con mouse o dedo)</label>
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-ink="#1E1D1B" class="ink-dot w-4 h-4 rounded-full bg-[#1E1D1B] ring-2 ring-offset-1 ring-[#C96442]" title="Carbón"></button>
+              <button type="button" data-ink="#C96442" class="ink-dot w-4 h-4 rounded-full bg-[#C96442]" title="Terracota"></button>
+              <button type="button" data-ink="#2C4A70" class="ink-dot w-4 h-4 rounded-full bg-[#2C4A70]" title="Azul tinta"></button>
+              <button type="button" id="btn-clear-sketch" class="ml-2 text-[11px] text-[#5C5852] hover:text-[#C96442] underline">Limpiar</button>
+            </div>
+          </div>
+          <div class="rounded-xl border border-dashed border-[#1E1D1B]/25 bg-[#F6F2EA] overflow-hidden touch-none">
+            <canvas id="sketch-canvas" width="440" height="130" class="w-full h-[130px] block cursor-crosshair"></canvas>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" class="close-modal px-4 py-2 rounded-xl text-xs text-[#5C5852] hover:bg-[#1E1D1B]/5" data-target="modal-bridge">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-[#1E1D1B] hover:bg-[#33312E] text-[#FFFDF9] text-xs font-semibold">Pegar en el mapa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 3: GRABADORA DE EVOCACIÓN POR VOZ (REAL + SIMULADA)
+       ========================================================= -->
+  <div id="modal-voice" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#1E1D1B]/45 backdrop-blur-xs p-3 sm:p-5">
+    <div class="bg-[#FFFDF9] border border-[#1E1D1B]/15 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+      <div class="p-5 border-b border-[#1E1D1B]/10 flex items-center justify-between">
+        <div>
+          <h3 class="font-serif-editorial text-2xl text-[#1E1D1B]">Nota de Voz para Evocar</h3>
+          <p id="voice-mode-badge" class="text-[11px] text-[#5C5852]">Explícalo en 20-30 s con tus palabras (Efecto Tulving)</p>
+        </div>
+        <button class="close-modal p-1.5 rounded-lg hover:bg-[#1E1D1B]/6 text-[#5C5852]" data-target="modal-voice">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <!-- Visualizador de onda + temporizador -->
+        <div class="rounded-2xl bg-[#F6F2EA] border border-[#1E1D1B]/10 p-4 flex flex-col items-center">
+          <div class="flex items-center gap-2 mb-2">
+            <span id="rec-indicator" class="w-2.5 h-2.5 rounded-full bg-[#1E1D1B]/25"></span>
+            <span id="rec-timer" class="font-mono-tech text-2xl font-semibold text-[#1E1D1B]">00:00</span>
+          </div>
+          <canvas id="voice-waveform" width="340" height="64" class="w-full h-16 rounded-lg"></canvas>
+          <p id="rec-status-text" class="text-[11px] text-[#5C5852] mt-2 text-center">
+            Pulsa el botón para iniciar la grabación de evocación.
+          </p>
+
+          <div class="flex items-center gap-3 mt-3">
+            <button type="button" id="btn-rec-toggle" class="px-5 py-2.5 rounded-full bg-[#C96442] hover:bg-[#B45434] text-white text-xs font-semibold flex items-center gap-2 shadow-sm transition">
+              <span class="w-2.5 h-2.5 rounded-full bg-white"></span>
+              <span id="btn-rec-label">Iniciar grabación</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Metadatos para guardar la evocación -->
+        <form id="voice-save-form" class="space-y-3">
+          <div>
+            <label class="block text-[10px] font-mono-tech uppercase tracking-wider text-[#5C5852] mb-1">Asignar a Término Clave</label>
+            <select id="voice-concept-select" class="w-full rounded-xl border border-[#1E1D1B]/18 bg-[#FFFDF9] px-3 py-2 text-xs text-[#1E1D1B]"></select>
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-mono-tech uppercase tracking-wider text-[#5C5852] mb-1">Frase gatillo (Anchor corto)</label>
+            <input id="voice-anchor" type="text" required placeholder="Ej. La cocina vs el plato en la mesa" class="w-full rounded-xl border border-[#1E1D1B]/18 bg-[#FFFDF9] px-3 py-2 text-xs text-[#1E1D1B] focus:outline-none focus:border-[#C96442]" />
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-mono-tech uppercase tracking-wider text-[#5C5852] mb-1">Idea clave dicha (opcional)</label>
+            <input id="voice-transcript" type="text" placeholder="Resumen de 1 línea para escanear rápido..." class="w-full rounded-xl border border-[#1E1D1B]/18 bg-[#FFFDF9] px-3 py-2 text-xs text-[#1E1D1B] focus:outline-none focus:border-[#C96442]" />
+          </div>
+
+          <div class="flex justify-end gap-2 pt-1">
+            <button type="button" class="close-modal px-4 py-2 rounded-xl text-xs text-[#5C5852] hover:bg-[#1E1D1B]/5" data-target="modal-voice">Cancelar</button>
+            <button type="submit" id="btn-save-voice" disabled class="px-5 py-2 rounded-xl bg-[#1E1D1B] disabled:opacity-40 text-white text-xs font-semibold transition">
+              Adherir al concepto
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de notificaciones suaves (sin alert) -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-[#1E1D1B] text-[#FFFDF9] text-xs font-medium shadow-xl opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+  <script>
+    /* =========================================================
+       1. DATOS INICIALES REALES DE CLAUDE 101
+       ========================================================= */
+    const STORAGE_KEY = 'claude101_neuro_pareto_v1';
+
+    const INITIAL_CONCEPTS = [
+      {
+        id: 'c1',
+        title: 'Constitutional AI',
+        module: 'Meet Claude',
+        pareto: true,
+        summary: 'Enfoque de entrenamiento de Anthropic basado en principios explícitos de seguridad, honestidad y matiz; diferencia filosófica clave frente a otros LLMs.',
+        bullets: [
+          'Alineación mediante una "constitución" transparente en lugar de depender solo de feedback humano opaco.',
+          'Prioriza respuestas útiles, honestas e inofensivas (HHH) con matiz en temas complejos.',
+          'Reduce rechazos innecesarios manteniendo límites claros de seguridad.'
+        ],
+        x: 40, y: 40, mobileOrder: 1
+      },
+      {
+        id: 'c2',
+        title: 'Prompting Iterativo',
+        module: 'Getting Better Results',
+        pareto: true,
+        summary: 'Estructura clara de Rol + Contexto + Tarea + Restricciones, potenciada por la subida directa de archivos (PDFs, imágenes) y refinamiento conversacional.',
+        bullets: [
+          'Iterar en turnos cortos supera a redactar un prompt rígido e interminable al primer intento.',
+          'Adjuntar PDFs, capturas o tablas brinda contexto real que reduce alucinaciones.',
+          'Pedir formato de salida y criterios de calidad explícitos eleva la precisión.'
+        ],
+        x: 785, y: 40, mobileOrder: 3
+      },
+      {
+        id: 'c3',
+        title: 'Projects',
+        module: 'Organizing Knowledge',
+        pareto: true,
+        summary: 'Espacios dedicados con contexto persistente, base de conocimiento (archivos) e instrucciones de sistema fijas; resuelve la "falta de memoria" entre chats.',
+        bullets: [
+          'Cada conversación dentro del Project hereda automáticamente los documentos y las Custom Instructions.',
+          'Evita copiar y pegar el mismo contexto en cada nueva sesión.',
+          'Ideal para clientes, asignaturas, certificaciones o bases de código específicas.'
+        ],
+        x: 40, y: 375, mobileOrder: 4
+      },
+      {
+        id: 'c4',
+        title: 'Artifacts',
+        module: 'Organizing Knowledge',
+        pareto: true,
+        summary: 'Panel lateral editable con historial de versiones y ejecución en vivo (HTML, React, diagramas Mermaid, documentos) que puede compartirse por enlace.',
+        bullets: [
+          'Separa el entregable final de la conversación de ida y vuelta.',
+          'Permite iterar secciones puntuales sin regenerar todo el chat.',
+          'Facilita prototipos interactivos inmediatos y publicación directa.'
+        ],
+        x: 785, y: 375, mobileOrder: 6
+      },
+      {
+        id: 'c5',
+        title: 'Skills',
+        module: 'Organizing Knowledge',
+        pareto: false,
+        summary: 'Instrucciones y flujos reutilizables especializados (ej. voz de marca, auditorías o plantillas operativas) invocables de forma consistente.',
+        bullets: [
+          'Encapsulan el "cómo" ejecutar un proceso repetible con estándares fijos.',
+          'Se combinan con Projects para unir conocimiento estático + procedimientos dinámicos.'
+        ],
+        x: 40, y: 765, mobileOrder: 8
+      },
+      {
+        id: 'c6',
+        title: 'Connectors & Enterprise Search',
+        module: 'Expanding Reach',
+        pareto: true,
+        summary: 'Integración directa con Gmail, Drive, Slack, Jira y GitHub; búsqueda unificada multi-fuente en planes Team y Enterprise respetando permisos.',
+        bullets: [
+          'Elimina el cambio constante de pestañas trayendo contexto interno al chat.',
+          'Enterprise Search sintetiza respuestas cruzando múltiples herramientas corporativas.',
+          'Respeta controles de acceso existentes en la organización.'
+        ],
+        x: 40, y: 1055, mobileOrder: 9
+      },
+      {
+        id: 'c7',
+        title: 'Research Mode & Ecosistema',
+        module: 'Expanding Reach',
+        pareto: false,
+        summary: 'Investigación autónoma multi-fuente con citas verificables, junto al ecosistema operativo: Claude Code, Cowork y Claude in Chrome.',
+        bullets: [
+          'Research Mode planifica búsquedas en paralelo y entrega informes estructurados con citas.',
+          'Claude Code (terminal/repos), Cowork y Claude in Chrome extienden a Claude al flujo real de trabajo.'
+        ],
+        x: 785, y: 1055, mobileOrder: 11
+      }
+    ];
+
+    // Conexiones estructurales base entre conceptos (para los conectores SVG)
+    const BASE_EDGES = [
+      ['c1', 'c2'],
+      ['c2', 'c3'],
+      ['c3', 'c4'],
+      ['c3', 'c5'],
+      ['c4', 'c6'],
+      ['c5', 'c6'],
+      ['c6', 'c7']
+    ];
+
+    const INITIAL_BRIDGES = [
+      {
+        id: 'b1',
+        from: 'c1',
+        to: 'c2',
+        style: 'error',
+        text: '~~Tratarlo como buscador~~ → Hablarle como a un colega senior que necesita contexto claro.',
+        rotation: -1.8,
+        x: 425, y: 62,
+        mobileOrder: 2,
+        sketch: null
+      },
+      {
+        id: 'b2',
+        from: 'c3',
+        to: 'c4',
+        style: 'postit',
+        text: 'Project = la cocina con ingredientes siempre listos. Artifact = el plato en la mesa que puedes corregir sin rehacer la receta.',
+        rotation: 2.1,
+        x: 425, y: 385,
+        mobileOrder: 5,
+        sketch: null
+      },
+      {
+        id: 'b3',
+        from: 'c3',
+        to: 'c5',
+        style: 'margin',
+        text: 'Project guarda el "QUÉ" (archivos); Skill guarda el "CÓMO" (el ritual repetible).',
+        rotation: -2.2,
+        x: 78, y: 615,
+        mobileOrder: 7,
+        sketch: null
+      },
+      {
+        id: 'b4',
+        from: 'c6',
+        to: 'c7',
+        style: 'warning',
+        text: 'Ojo examen: Enterprise Search busca en TUS herramientas (Team/Enterprise); Research Mode navega fuentes abiertas y entrega reporte con citas.',
+        rotation: 1.6,
+        x: 425, y: 1065,
+        mobileOrder: 10,
+        sketch: null
+      }
+    ];
+
+    const INITIAL_VOICES = [
+      {
+        id: 'v1',
+        conceptId: 'c3',
+        anchor: 'La regla de la memoria persistente',
+        transcript: 'Si me descubro pegando el mismo contexto más de dos veces, eso ya no es un chat suelto: es un Project con archivos y system prompt fijo.',
+        duration: 24,
+        simulated: true,
+        createdAt: 'Hace 2 días'
+      },
+      {
+        id: 'v2',
+        conceptId: 'c4',
+        anchor: 'Panel vivo vs chat lineal',
+        transcript: 'El Artifact saca el entregable del río del chat. Me permite versionar HTML, React o diagramas y compartir el enlace sin ruido.',
+        duration: 19,
+        simulated: true,
+        createdAt: 'Ayer · 21:15'
+      }
+    ];
+
+    const INITIAL_JOURNALS = [
+      {
+        id: 'j1',
+        mood: '⚡ Clic mental',
+        text: 'Hoy entendí por fin la frontera entre Projects y Skills: si subo un PDF de estilo o contexto de cliente, es Project; si quiero que Claude ejecute siempre los mismos 4 pasos de revisión editorial, es Skill.',
+        concepts: ['c3', 'c5'],
+        voiceId: 'v1',
+        timestamp: 'Ayer, 19:40'
+      },
+      {
+        id: 'j2',
+        mood: '🧠 Lúcido',
+        text: 'Al principio confundía Enterprise Search con Research Mode. Regla Pareto: uno mira hacia ADENTRO (tu Slack, Drive, Jira) y el otro mira hacia AFUERA (investigación abierta con citas verificables).',
+        concepts: ['c6', 'c7'],
+        voiceId: '',
+        timestamp: 'Hoy, 09:12'
+      }
+    ];
+
+    /* =========================================================
+       2. ESTADO DE LA APLICACIÓN + PERSISTENCIA LOCALSTORAGE
+       ========================================================= */
+    let state = loadState();
+    let activeFilter = 'all'; // 'all' | 'pareto'
+    let recallMode = false;
+    let currentConceptModalId = null;
+
+    // Audio blobs de sesión (en memoria, no serializables en localStorage)
+    const sessionAudioBlobs = new Map();
+
+    // Estado de reproducción de audio (real o simulado)
+    let activePlayback = {
+      voiceId: null,
+      rate: 1,
+      audioEl: null,
+      simInterval: null,
+      simElapsed: 0,
+      oscillator: null,
+      audioCtx: null
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.bridges) && Array.isArray(parsed.journals)) {
+            return {
+              concepts: INITIAL_CONCEPTS,
+              bridges: parsed.bridges,
+              voices: Array.isArray(parsed.voices) ? parsed.voices : [...INITIAL_VOICES],
+              journals: parsed.journals
+            };
+          }
+        }
+      } catch (err) {
+        console.warn('No se pudo leer localStorage, usando estado inicial.', err);
+      }
+      return {
+        concepts: INITIAL_CONCEPTS,
+        bridges: JSON.parse(JSON.stringify(INITIAL_BRIDGES)),
+        voices: JSON.parse(JSON.stringify(INITIAL_VOICES)),
+        journals: JSON.parse(JSON.stringify(INITIAL_JOURNALS))
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          bridges: state.bridges,
+          voices: state.voices,
+          journals: state.journals
+        }));
+      } catch (err) {
+        console.warn('Error guardando en localStorage:', err);
+      }
+    }
+
+    /* =========================================================
+       3. UTILIDADES DE FORMATO Y FEEDBACK
+       ========================================================= */
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Convierte ~~texto~~ en tachadura manuscrita orgánica
+    function formatHumanText(text) {
+      const safe = escapeHtml(text);
+      return safe.replace(/~~([^~]+)~~/g, '<span class="hand-strike">$1</span>');
+    }
+
+    function formatDuration(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2800);
+    }
+
+    function getConceptById(id) {
+      return state.concepts.find(c => c.id === id);
+    }
+
+    /* =========================================================
+       4. RENDERIZADO DEL LIENZO ESPACIAL + CONECTORES SVG
+       ========================================================= */
+    function renderBoard() {
+      const board = document.getElementById('spatial-board');
+      // Preservar SVG y limpiar tarjetas
+      const svg = document.getElementById('connectors-svg');
+      board.innerHTML = '';
+      board.appendChild(svg);
+
+      const visibleConcepts = state.concepts.filter(c => activeFilter === 'all' || c.pareto);
+      const visibleIds = new Set(visibleConcepts.map(c => c.id));
+
+      // 1) Renderizar Nodos de Términos Clave
+      visibleConcepts.forEach(c => {
+        const voicesForNode = state.voices.filter(v => v.conceptId === c.id);
+        const card = document.createElement('article');
+        card.className = `concept-node p-4 select-none cursor-pointer ${c.pareto ? 'is-pareto' : ''}`;
+        card.dataset.id = c.id;
+        card.style.left = `${c.x}px`;
+        card.style.top = `${c.y}px`;
+        card.style.order = c.mobileOrder;
+
+        const voiceChipHtml = voicesForNode.length > 0
+          ? `<button type="button" class="voice-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#C96442]/12 hover:bg-[#C96442]/22 text-[#C96442] text-[11px] font-medium transition" data-concept-id="${c.id}" title="Escuchar nota(s) de evocación">
+               <span class="mini-wave ${voicesForNode.some(v => v.id === activePlayback.voiceId) ? 'playing' : ''}">
+                 <span></span><span></span><span></span><span></span>
+               </span>
+               <span>${voicesForNode.length} ${voicesForNode.length === 1 ? 'voz' : 'voces'}</span>
+             </button>`
+          : `<span class="text-[10px] font-mono-tech text-[#5C5852]/65">Sin audio</span>`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="font-mono-tech text-[10px] uppercase tracking-wider text-[#5C5852]">${escapeHtml(c.module)}</span>
+            ${c.pareto
+              ? `<span class="font-mono-tech text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F4E2D9] text-[#C96442]">20% Core</span>`
+              : `<span class="font-mono-tech text-[10px] px-2 py-0.5 rounded-full bg-[#1E1D1B]/6 text-[#5C5852]">Complemento</span>`
+            }
+          </div>
+
+          <h3 class="font-serif-editorial text-[24px] leading-[1.12] text-[#1E1D1B] mb-2">
+            ${escapeHtml(c.title)}
+          </h3>
+
+          <div class="relative">
+            <p class="concept-definition text-xs text-[#43403B] leading-relaxed">
+              ${escapeHtml(c.summary)}
+            </p>
+            <span class="recall-hint mt-1.5 items-center gap-1 text-[10px] font-mono-tech text-[#C96442]">
+              Mantén cursor o clic para revelar
+            </span>
+          </div>
+
+          <div class="mt-3.5 pt-2.5 border-t border-[#1E1D1B]/8 flex items-center justify-between gap-2">
+            ${voiceChipHtml}
+            <span class="text-[11px] font-medium text-[#2C4A70] hover:underline">Abrir ficha →</span>
+          </div>
+        `;
+
+        // Clic para revelar en modo evocación o abrir ficha
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.voice-chip')) {
+            e.stopPropagation();
+            openConceptModal(c.id);
+            return;
+          }
+          if (recallMode && !card.classList.contains('revealed')) {
+            card.classList.add('revealed');
+            return;
+          }
+          openConceptModal(c.id);
+        });
+
+        board.appendChild(card);
+      });
+
+      // 2) Renderizar Elementos Humanos / Imperfectos
+      state.bridges.forEach(b => {
+        // En filtro Pareto, mostrar el puente si al menos uno de sus extremos es visible (o si es libre)
+        if (activeFilter === 'pareto' && b.from && !visibleIds.has(b.from) && (!b.to || !visibleIds.has(b.to))) {
+          return;
+        }
+
+        const styleClass = {
+          postit: 'bridge-postit',
+          margin: 'bridge-margin',
+          error: 'bridge-error',
+          warning: 'bridge-warning',
+          sketch: 'bridge-sketch'
+        }[b.style] || 'bridge-postit';
+
+        const tapeClass = b.style === 'error' ? 'clay' : (b.style === 'warning' ? 'sage' : '');
+
+        const el = document.createElement('div');
+        el.className = `human-bridge ${styleClass} p-3.5 pt-4`;
+        el.dataset.bridgeId = b.id;
+        el.style.left = `${b.x}px`;
+        el.style.top = `${b.y}px`;
+        el.style.transform = `rotate(${b.rotation || 0}deg)`;
+        el.style.order = b.mobileOrder || 20;
+
+        const fromC = getConceptById(b.from);
+        const toC = getConceptById(b.to);
+        const linkLabel = fromC && toC
+          ? `${fromC.title} ↔ ${toC.title}`
+          : (fromC ? `Nota junto a ${fromC.title}` : 'Nota libre');
+
+        const sketchHtml = b.sketch
+          ? `<img src="${b.sketch}" alt="Garabato personal" class="mt-2 w-full max-h-24 object-contain rounded border border-[#1E1D1B]/10 bg-[#FFFDF9]/70 p-1" />`
+          : '';
+
+        el.innerHTML = `
+          <div class="washi-tape ${tapeClass}"></div>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-mono-tech text-[9px] uppercase tracking-wider opacity-65 truncate">${escapeHtml(linkLabel)}</span>
+            <button type="button" class="delete-bridge opacity-40 hover:opacity-100 text-[#1E1D1B] text-xs leading-none px-1" title="Quitar puente">×</button>
+          </div>
+          ${b.text ? `<p class="font-hand text-[20px] leading-[1.22] text-[#1E1D1B]">${formatHumanText(b.text)}</p>` : ''}
+          ${sketchHtml}
+        `;
+
+        // Eliminar puente
+        el.querySelector('.delete-bridge').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.bridges = state.bridges.filter(item => item.id !== b.id);
+          saveState();
+          renderBoard();
+          showToast('Puente humano retirado del mapa');
+        });
+
+        // Arrastre suave en escritorio
+        enableBridgeDrag(el, b);
+
+        board.appendChild(el);
+      });
+
+      // 3) Dibujar conectores SVG orgánicos en el siguiente frame
+      requestAnimationFrame(drawOrganicConnectors);
+    }
+
+    /* Arrastre fluido de puentes humanos en PC */
+    function enableBridgeDrag(el, bridgeObj) {
+      let dragging = false;
+      let startX = 0, startY = 0, origX = 0, origY = 0;
+
+      el.addEventListener('mousedown', (e) => {
+        if (window.innerWidth < 1024 || e.target.closest('button')) return;
+        dragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        origX = bridgeObj.x;
+        origY = bridgeObj.y;
+        el.style.zIndex = 40;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        bridgeObj.x = Math.max(10, Math.min(840, origX + dx));
+        bridgeObj.y = Math.max(10, Math.min(1220, origY + dy));
+        el.style.left = `${bridgeObj.x}px`;
+        el.style.top = `${bridgeObj.y}px`;
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!dragging) return;
+        dragging = false;
+        el.style.zIndex = 22;
+        saveState();
+      });
+    }
+
+    /* Conectores SVG dibujados a mano con curvas orgánicas */
+    function drawOrganicConnectors() {
+      const svg = document.getElementById('connectors-svg');
+      const board = document.getElementById('spatial-board');
+      if (!svg || window.innerWidth < 1024) return;
+
+      const boardRect = board.getBoundingClientRect();
+      let pathsHtml = `
+        <defs>
+          <marker id="hand-dot" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="5" markerHeight="5">
+            <circle cx="4" cy="4" r="3" fill="#C96442" opacity="0.65" />
+          </marker>
+        </defs>
+      `;
+
+      // Combinar conexiones base + conexiones de puentes creados
+      const edges = [...BASE_EDGES];
+      state.bridges.forEach(b => {
+        if (b.from && b.to && !edges.some(e => (e[0] === b.from && e[1] === b.to) || (e[0] === b.to && e[1] === b.from))) {
+          edges.push([b.from, b.to]);
+        }
+      });
+
+      edges.forEach(([idA, idB], idx) => {
+        const elA = board.querySelector(`.concept-node[data-id="${idA}"]`);
+        const elB = board.querySelector(`.concept-node[data-id="${idB}"]`);
+        if (!elA || !elB) return;
+
+        const rA = elA.getBoundingClientRect();
+        const rB = elB.getBoundingClientRect();
+        const x1 = rA.left - boardRect.left + rA.width / 2;
+        const y1 = rA.top - boardRect.top + rA.height / 2;
+        const x2 = rB.left - boardRect.left + rB.width / 2;
+        const y2 = rB.top - boardRect.top + rB.height / 2;
+
+        // Curvatura orgánica ligeramente imperfecta
+        const mx = (x1 + x2) / 2;
+        const my = (y1 + y2) / 2;
+        const wobble = (idx % 2 === 0 ? 1 : -1) * (24 + (idx * 7) % 20);
+        const cx = mx + (Math.abs(y2 - y1) > Math.abs(x2 - x1) ? wobble : wobble * 0.35);
+        const cy = my + (Math.abs(x2 - x1) >= Math.abs(y2 - y1) ? wobble : wobble * 0.25);
+
+        pathsHtml += `
+          <path
+            d="M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}"
+            fill="none"
+            stroke="#2C4A70"
+            stroke-opacity="0.28"
+            stroke-width="2"
+            stroke-dasharray="6 5"
+            stroke-linecap="round"
+            marker-start="url(#hand-dot)"
+            marker-end="url(#hand-dot)"
+          />
+        `;
+      });
+
+      svg.innerHTML = pathsHtml;
+    }
+
+    /* =========================================================
+       5. MODAL DE DETALLE DE CONCEPTO Y REPRODUCCIÓN DE VOZ
+       ========================================================= */
+    function openConceptModal(conceptId) {
+      const c = getConceptById(conceptId);
+      if (!c) return;
+      currentConceptModalId = conceptId;
+
+      document.getElementById('mc-module').textContent = c.module;
+      document.getElementById('mc-pareto').style.display = c.pareto ? 'inline-block' : 'none';
+      document.getElementById('mc-title').textContent = c.title;
+      document.getElementById('mc-summary').textContent = c.summary;
+
+      const ul = document.getElementById('mc-bullets');
+      ul.innerHTML = c.bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('');
+
+      renderConceptVoicesList(conceptId);
+
+      const modal = document.getElementById('modal-concept');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function renderConceptVoicesList(conceptId) {
+      const list = document.getElementById('mc-voices-list');
+      const voices = state.voices.filter(v => v.conceptId === conceptId);
+
+      if (voices.length === 0) {
+        list.innerHTML = `
+          <div class="p-4 rounded-xl border border-dashed border-[#1E1D1B]/18 text-center text-xs text-[#5C5852]">
+            Aún no hay notas de voz aquí. Graba una evocación de 20 segundos explicándolo con tus palabras.
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = voices.map(v => {
+        const isPlaying = activePlayback.voiceId === v.id;
+        return `
+          <div class="p-3 rounded-xl bg-[#F6F2EA] border border-[#1E1D1B]/10 space-y-2" data-voice-card="${v.id}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button" class="play-voice-btn w-8 h-8 rounded-full bg-[#C96442] hover:bg-[#B45434] text-white flex items-center justify-center shrink-0 transition" data-voice-id="${v.id}" aria-label="Reproducir o pausar">
+                  ${isPlaying
+                    ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`
+                    : `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>`
+                  }
+                </button>
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-[#1E1D1B] truncate">${escapeHtml(v.anchor)}</p>
+                  <div class="flex items-center gap-2 text-[10px] font-mono-tech text-[#5C5852]">
+                    <span>${formatDuration(v.duration)}</span>
+                    <span>·</span>
+                    <span>${escapeHtml(v.createdAt)}</span>
+                    ${v.simulated ? `<span class="px-1.5 rounded bg-[#2C4A70]/10 text-[#2C4A70]">Simulada</span>` : ''}
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" class="speed-voice-btn px-2 py-0.5 rounded-md bg-[#FFFDF9] border border-[#1E1D1B]/15 font-mono-tech text-[10px] text-[#1E1D1B]" data-voice-id="${v.id}">
+                  ${isPlaying ? activePlayback.rate : 1}x
+                </button>
+                <button type="button" class="delete-voice-btn p-1 text-[#5C5852] hover:text-[#C96442] text-xs" data-voice-id="${v.id}" title="Eliminar nota">×</button>
+              </div>
+            </div>
+
+            <!-- Barra de progreso -->
+            <div class="w-full h-1.5 rounded-full bg-[#1E1D1B]/10 overflow-hidden">
+              <div class="voice-progress h-full bg-[#C96442] transition-all duration-200" style="width: ${isPlaying ? '35%' : '0%'}" data-progress-id="${v.id}"></div>
+            </div>
+
+            ${v.transcript ? `<p class="font-hand text-lg leading-snug text-[#2C4A70]">“${escapeHtml(v.transcript)}”</p>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      // Listeners de reproducción, velocidad y borrado
+      list.querySelectorAll('.play-voice-btn').forEach(btn => {
+        btn.addEventListener('click', () => togglePlayVoice(btn.dataset.voiceId));
+      });
+      list.querySelectorAll('.speed-voice-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activePlayback.rate = activePlayback.rate === 1 ? 1.5 : 1;
+          if (activePlayback.audioEl) activePlayback.audioEl.playbackRate = activePlayback.rate;
+          btn.textContent = `${activePlayback.rate}x`;
+          showToast(`Velocidad de reproducción: ${activePlayback.rate}x`);
+        });
+      });
+      list.querySelectorAll('.delete-voice-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const vid = btn.dataset.voiceId;
+          if (activePlayback.voiceId === vid) stopPlayback();
+          state.voices = state.voices.filter(v => v.id !== vid);
+          saveState();
+          renderConceptVoicesList(conceptId);
+          renderBoard();
+          populateVoiceSelects();
+          showToast('Nota de voz eliminada');
+        });
+      });
+    }
+
+    function stopPlayback() {
+      if (activePlayback.audioEl) {
+        activePlayback.audioEl.pause();
+        activePlayback.audioEl = null;
+      }
+      if (activePlayback.simInterval) {
+        clearInterval(activePlayback.simInterval);
+        activePlayback.simInterval = null;
+      }
+      if (activePlayback.oscillator) {
+        try { activePlayback.oscillator.stop(); } catch (_) {}
+        activePlayback.oscillator = null;
+      }
+      if (activePlayback.audioCtx) {
+        try { activePlayback.audioCtx.close(); } catch (_) {}
+        activePlayback.audioCtx = null;
+      }
+      activePlayback.voiceId = null;
+      activePlayback.simElapsed = 0;
+      if (currentConceptModalId) renderConceptVoicesList(currentConceptModalId);
+      renderBoard();
+    }
+
+    function togglePlayVoice(voiceId) {
+      if (activePlayback.voiceId === voiceId) {
+        stopPlayback();
+        return;
+      }
+      stopPlayback();
+
+      const voice = state.voices.find(v => v.id === voiceId);
+      if (!voice) return;
+      activePlayback.voiceId = voiceId;
+      if (currentConceptModalId) renderConceptVoicesList(currentConceptModalId);
+      renderBoard();
+
+      const blobUrl = sessionAudioBlobs.get(voiceId);
+      if (blobUrl) {
+        // Reproducción real de audio grabado en sesión
+        const audio = new Audio(blobUrl);
+        audio.playbackRate = activePlayback.rate;
+        activePlayback.audioEl = audio;
+        audio.addEventListener('timeupdate', () => {
+          const bar = document.querySelector(`[data-progress-id="${voiceId}"]`);
+          if (bar && audio.duration) {
+            bar.style.width = `${Math.min(100, (audio.currentTime / audio.duration) * 100)}%`;
+          }
+        });
+        audio.addEventListener('ended', stopPlayback);
+        audio.play().catch(() => {
+          showToast('No se pudo reproducir el audio real; usando modo visual.');
+          runSimulatedPlayback(voice);
+        });
+      } else {
+        // Reproducción simulada elegante con tono cálido sutil de inicio (Web Audio API)
+        runSimulatedPlayback(voice);
+      }
+    }
+
+    function runSimulatedPlayback(voice) {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          const ctx = new AudioContextClass();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(396, ctx.currentTime);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.035, ctx.currentTime + 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.5);
+          activePlayback.audioCtx = ctx;
+        }
+      } catch (_) {}
+
+      const totalMs = Math.max(3000, (voice.duration || 10) * 1000);
+      activePlayback.simElapsed = 0;
+      activePlayback.simInterval = setInterval(() => {
+        activePlayback.simElapsed += 150 * activePlayback.rate;
+        const pct = Math.min(100, (activePlayback.simElapsed / totalMs) * 100);
+        const bar = document.querySelector(`[data-progress-id="${voice.id}"]`);
+        if (bar) bar.style.width = `${pct}%`;
+        if (pct >= 100) stopPlayback();
+      }, 150);
+    }
+
+    /* =========================================================
+       6. GRABADORA DE VOZ (MediaRecorder + Fallback Simulado)
+       ========================================================= */
+    let recState = {
+      isRecording: false,
+      simulatedMode: false,
+      mediaRecorder: null,
+      audioChunks: [],
+      stream: null,
+      audioCtx: null,
+      analyser: null,
+      animFrame: null,
+      timerInterval: null,
+      seconds: 0,
+      recordedBlobUrl: null
+    };
+
+    function openVoiceModal(preselectedConceptId) {
+      populateVoiceSelects();
+      const sel = document.getElementById('voice-concept-select');
+      if (preselectedConceptId) sel.value = preselectedConceptId;
+
+      resetRecorderUI();
+      const modal = document.getElementById('modal-voice');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function resetRecorderUI() {
+      stopRecordingCleanup();
+      recState.seconds = 0;
+      recState.recordedBlobUrl = null;
+      recState.simulatedMode = false;
+      document.getElementById('rec-timer').textContent = '00:00';
+      document.getElementById('rec-indicator').className = 'w-2.5 h-2.5 rounded-full bg-[#1E1D1B]/25';
+      document.getElementById('btn-rec-label').textContent = 'Iniciar grabación';
+      document.getElementById('rec-status-text').textContent = 'Pulsa el botón para iniciar la grabación de evocación.';
+      document.getElementById('btn-save-voice').disabled = true;
+      document.getElementById('voice-anchor').value = '';
+      document.getElementById('voice-transcript').value = '';
+      drawIdleWaveform();
+    }
+
+    function drawIdleWaveform() {
+      const canvas = document.getElementById('voice-waveform');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const bars = 36;
+      const gap = canvas.width / bars;
+      ctx.fillStyle = 'rgba(30, 29, 27, 0.16)';
+      for (let i = 0; i < bars; i++) {
+        const h = 6 + Math.sin(i * 0.5) * 4;
+        ctx.fillRect(i * gap + 2, (canvas.height - h) / 2, gap - 4, h);
+      }
+    }
+
+    async function toggleRecording() {
+      if (recState.isRecording) {
+        finishRecording();
+        return;
+      }
+
+      recState.seconds = 0;
+      recState.recordedBlobUrl = null;
+      recState.audioChunks = [];
+      document.getElementById('btn-save-voice').disabled = true;
+
+      // Intentar MediaRecorder real; si falla o no hay permisos, activar Modo Simulación de Voz
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+          throw new Error('MediaRecorder no disponible');
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recState.stream = stream;
+        recState.simulatedMode = false;
+
+        const mr = new MediaRecorder(stream);
+        recState.mediaRecorder = mr;
+        mr.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) recState.audioChunks.push(e.data);
+        };
+        mr.onstop = () => {
+          const blob = new Blob(recState.audioChunks, { type: 'audio/webm' });
+          recState.recordedBlobUrl = URL.createObjectURL(blob);
+          document.getElementById('btn-save-voice').disabled = false;
+        };
+        mr.start();
+
+        // Analyser para ondas reales
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          recState.audioCtx = new AudioContextClass();
+          const source = recState.audioCtx.createMediaStreamSource(stream);
+          recState.analyser = recState.audioCtx.createAnalyser();
+          recState.analyser.fftSize = 64;
+          source.connect(recState.analyser);
+        }
+
+        startRecordingUILoop('Grabando micrófono en vivo...');
+      } catch (err) {
+        // Fallback elegante: Modo Simulación de Voz
+        recState.simulatedMode = true;
+        startRecordingUILoop('Modo Simulación de Voz activo (micrófono restringido en este entorno).');
+      }
+    }
+
+    function startRecordingUILoop(statusMessage) {
+      recState.isRecording = true;
+      document.getElementById('rec-indicator').className = 'w-2.5 h-2.5 rounded-full bg-[#C96442] rec-dot';
+      document.getElementById('btn-rec-label').textContent = 'Detener grabación';
+      document.getElementById('rec-status-text').textContent = statusMessage;
+
+      recState.timerInterval = setInterval(() => {
+        recState.seconds++;
+        document.getElementById('rec-timer').textContent = formatDuration(recState.seconds);
+      }, 1000);
+
+      const canvas = document.getElementById('voice-waveform');
+      const ctx = canvas.getContext('2d');
+      const dataArray = recState.analyser ? new Uint8Array(recState.analyser.frequencyBinCount) : null;
+
+      function animateWave() {
+        if (!recState.isRecording) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const bars = 36;
+        const gap = canvas.width / bars;
+        ctx.fillStyle = '#C96442';
+
+        if (recState.analyser && dataArray) {
+          recState.analyser.getByteFrequencyData(dataArray);
+          for (let i = 0; i < bars; i++) {
+            const val = dataArray[i % dataArray.length] / 255;
+            const h = Math.max(6, val * (canvas.height - 10));
+            ctx.fillRect(i * gap + 2, (canvas.height - h) / 2, gap - 4, h);
+          }
+        } else {
+          const t = Date.now() / 160;
+          for (let i = 0; i < bars; i++) {
+            const wave = Math.abs(Math.sin(t + i * 0.45) * Math.cos(t * 0.6 - i * 0.2));
+            const h = Math.max(8, wave * (canvas.height - 14));
+            ctx.fillRect(i * gap + 2, (canvas.height - h) / 2, gap - 4, h);
+          }
+        }
+        recState.animFrame = requestAnimationFrame(animateWave);
+      }
+      animateWave();
+    }
+
+    function finishRecording() {
+      recState.isRecording = false;
+      clearInterval(recState.timerInterval);
+      cancelAnimationFrame(recState.animFrame);
+
+      if (recState.mediaRecorder && recState.mediaRecorder.state !== 'inactive') {
+        recState.mediaRecorder.stop();
+      }
+      if (recState.stream) {
+        recState.stream.getTracks().forEach(t => t.stop());
+        recState.stream = null;
+      }
+      if (recState.audioCtx) {
+        try { recState.audioCtx.close(); } catch (_) {}
+        recState.audioCtx = null;
+        recState.analyser = null;
+      }
+
+      document.getElementById('rec-indicator').className = 'w-2.5 h-2.5 rounded-full bg-[#2C4A70]';
+      document.getElementById('btn-rec-label').textContent = 'Grabar de nuevo';
+      document.getElementById('rec-status-text').textContent = recState.simulatedMode
+        ? `Evocación simulada lista (${formatDuration(Math.max(1, recState.seconds))}). Añade tu frase gatillo.`
+        : `Audio listo (${formatDuration(Math.max(1, recState.seconds))}). Añade tu frase gatillo para guardarlo.`;
+      document.getElementById('btn-save-voice').disabled = false;
+    }
+
+    function stopRecordingCleanup() {
+      if (recState.isRecording) finishRecording();
+      clearInterval(recState.timerInterval);
+      cancelAnimationFrame(recState.animFrame);
+    }
+
+    /* =========================================================
+       7. MODAL DE PUENTE HUMANO + MINI CANVAS DE DIBUJO LIBRE
+       ========================================================= */
+    let selectedBridgeStyle = 'postit';
+    let sketchInkColor = '#1E1D1B';
+    let sketchHasStrokes = false;
+
+    function initSketchCanvas() {
+      const canvas = document.getElementById('sketch-canvas');
+      const ctx = canvas.getContext('2d');
+      let drawing = false;
+
+      function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: ((clientX - rect.left) / rect.width) * canvas.width,
+          y: ((clientY - rect.top) / rect.height) * canvas.height
+        };
+      }
+
+      function start(e) {
+        drawing = true;
+        sketchHasStrokes = true;
+        const p = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      }
+
+      function move(e) {
+        if (!drawing) return;
+        e.preventDefault();
+        const p = getPos(e);
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = sketchInkColor;
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      }
+
+      function end() {
+        drawing = false;
+      }
+
+      canvas.addEventListener('mousedown', start);
+      canvas.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+
+      canvas.addEventListener('touchstart', start, { passive: false });
+      canvas.addEventListener('touchmove', move, { passive: false });
+      window.addEventListener('touchend', end);
+
+      document.getElementById('btn-clear-sketch').addEventListener('click', clearSketchCanvas);
+
+      document.querySelectorAll('.ink-dot').forEach(dot => {
+        dot.addEventListener('click', () => {
+          sketchInkColor = dot.dataset.ink;
+          document.querySelectorAll('.ink-dot').forEach(d => d.classList.remove('ring-2', 'ring-offset-1', 'ring-[#C96442]'));
+          dot.classList.add('ring-2', 'ring-offset-1', 'ring-[#C96442]');
+        });
+      });
+    }
+
+    function clearSketchCanvas() {
+      const canvas = document.getElementById('sketch-canvas');
+      canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+      sketchHasStrokes = false;
+    }
+
+    function openBridgeModal() {
+      const selFrom = document.getElementById('bridge-from');
+      const selTo = document.getElementById('bridge-to');
+      const opts = state.concepts.map(c => `<option value="${c.id}">${escapeHtml(c.title)}</option>`).join('');
+      selFrom.innerHTML = opts;
+      selTo.innerHTML = `<option value="">(Nota libre junto al Concepto A)</option>` + opts;
+      selTo.value = 'c2';
+
+      document.getElementById('bridge-text').value = '';
+      clearSketchCanvas();
+
+      const modal = document.getElementById('modal-bridge');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    /* =========================================================
+       8. MINI-BITÁCORAS DE ESTUDIO (PANEL LATERAL)
+       ========================================================= */
+    let selectedJournalMood = '🧠 Lúcido';
+    let selectedJournalConcepts = new Set();
+
+    function renderJournalPanel() {
+      const list = document.getElementById('journal-list');
+      document.getElementById('journal-count').textContent = state.journals.length;
+
+      if (state.journals.length === 0) {
+        list.innerHTML = `<p class="text-xs text-[#5C5852] text-center py-8">Tu libreta de campo está vacía. Registra tu primer clic mental.</p>`;
+        return;
+      }
+
+      list.innerHTML = state.journals.map(entry => {
+        const linkedBadges = (entry.concepts || []).map(cid => {
+          const c = getConceptById(cid);
+          return c ? `<span class="px-2 py-0.5 rounded-md bg-[#1E1D1B]/6 text-[10px] font-medium text-[#1E1D1B]">${escapeHtml(c.title)}</span>` : '';
+        }).join('');
+
+        const voice = entry.voiceId ? state.voices.find(v => v.id === entry.voiceId) : null;
+        const voiceHtml = voice
+          ? `<button type="button" class="journal-play-voice mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#C96442]/12 hover:bg-[#C96442]/20 text-[#C96442] text-[11px] font-medium transition" data-voice-id="${voice.id}">
+               <span>▶</span>
+               <span class="truncate max-w-[200px]">${escapeHtml(voice.anchor)} (${formatDuration(voice.duration)})</span>
+             </button>`
+          : '';
+
+        return `
+          <article class="p-3.5 rounded-xl bg-[#FFFDF9] border border-[#1E1D1B]/10 shadow-xs space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded-full bg-[#F6F2EA] border border-[#1E1D1B]/10 text-[11px] font-medium text-[#1E1D1B]">${escapeHtml(entry.mood)}</span>
+              <div class="flex items-center gap-2">
+                <span class="font-mono-tech text-[10px] text-[#5C5852]">${escapeHtml(entry.timestamp)}</span>
+                <button type="button" class="delete-journal text-[#5C5852] hover:text-[#C96442] text-xs" data-id="${entry.id}" title="Borrar entrada">×</button>
+              </div>
+            </div>
+            <p class="text-xs text-[#1E1D1B] leading-relaxed">${escapeHtml(entry.text)}</p>
+            ${linkedBadges ? `<div class="flex flex-wrap gap-1 pt-1">${linkedBadges}</div>` : ''}
+            ${voiceHtml}
+          </article>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.delete-journal').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.journals = state.journals.filter(j => j.id !== btn.dataset.id);
+          saveState();
+          renderJournalPanel();
+        });
+      });
+
+      list.querySelectorAll('.journal-play-voice').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const v = state.voices.find(item => item.id === btn.dataset.voiceId);
+          if (v) openConceptModal(v.conceptId);
+        });
+      });
+    }
+
+    function populateJournalFormHelpers() {
+      const chipsWrap = document.getElementById('journal-concepts-chips');
+      chipsWrap.innerHTML = state.concepts.map(c => `
+        <button type="button" data-cid="${c.id}" class="j-concept-chip px-2 py-1 rounded-lg border border-[#1E1D1B]/15 bg-[#FFFDF9] text-[10px] text-[#5C5852] hover:border-[#C96442] transition">
+          ${escapeHtml(c.title)}
+        </button>
+      `).join('');
+
+      chipsWrap.querySelectorAll('.j-concept-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const cid = chip.dataset.cid;
+          if (selectedJournalConcepts.has(cid)) {
+            selectedJournalConcepts.delete(cid);
+            chip.classList.remove('bg-[#C96442]', 'text-white', 'border-[#C96442]');
+            chip.classList.add('bg-[#FFFDF9]', 'text-[#5C5852]');
+          } else {
+            selectedJournalConcepts.add(cid);
+            chip.classList.add('bg-[#C96442]', 'text-white', 'border-[#C96442]');
+            chip.classList.remove('bg-[#FFFDF9]', 'text-[#5C5852]');
+          }
+        });
+      });
+
+      populateVoiceSelects();
+    }
+
+    function populateVoiceSelects() {
+      const voiceConceptSel = document.getElementById('voice-concept-select');
+      voiceConceptSel.innerHTML = state.concepts
+        .map(c => `<option value="${c.id}">${escapeHtml(c.title)} (${escapeHtml(c.module)})</option>`)
+        .join('');
+
+      const journalVoiceSel = document.getElementById('journal-voice-select');
+      journalVoiceSel.innerHTML = `<option value="">Sin audio adjunto</option>` +
+        state.voices.map(v => {
+          const c = getConceptById(v.conceptId);
+          return `<option value="${v.id}">🎙 ${escapeHtml(v.anchor)} — ${c ? escapeHtml(c.title) : ''}</option>`;
+        }).join('');
+    }
+
+    /* =========================================================
+       9. EVENTOS GLOBALES E INICIALIZACIÓN
+       ========================================================= */
+    function initEvents() {
+      // Filtros Pareto
+      const btnAll = document.getElementById('filter-all');
+      const btnPareto = document.getElementById('filter-pareto');
+
+      btnAll.addEventListener('click', () => {
+        activeFilter = 'all';
+        btnAll.className = 'px-2.5 py-1.5 rounded-lg bg-[#FFFDF9] text-[#1E1D1B] shadow-sm transition';
+        btnPareto.className = 'px-2.5 py-1.5 rounded-lg text-[#5C5852] hover:text-[#1E1D1B] transition flex items-center gap-1';
+        renderBoard();
+      });
+
+      btnPareto.addEventListener('click', () => {
+        activeFilter = 'pareto';
+        btnPareto.className = 'px-2.5 py-1.5 rounded-lg bg-[#FFFDF9] text-[#C96442] font-semibold shadow-sm transition flex items-center gap-1';
+        btnAll.className = 'px-2.5 py-1.5 rounded-lg text-[#5C5852] hover:text-[#1E1D1B] transition';
+        renderBoard();
+        showToast('Mostrando solo el 20% Core de Pareto');
+      });
+
+      // Toggle Modo Evocación Activa
+      const btnRecall = document.getElementById('toggle-recall');
+      btnRecall.addEventListener('click', () => {
+        recallMode = !recallMode;
+        document.body.classList.toggle('recall-mode', recallMode);
+        document.querySelectorAll('.concept-node.revealed').forEach(n => n.classList.remove('revealed'));
+        btnRecall.classList.toggle('bg-[#1E1D1B]', recallMode);
+        btnRecall.classList.toggle('text-[#FFFDF9]', recallMode);
+        btnRecall.classList.toggle('bg-[#FFFDF9]', !recallMode);
+        btnRecall.classList.toggle('text-[#1E1D1B]', !recallMode);
+        document.getElementById('recall-label').textContent = recallMode ? 'Evocación: ON' : 'Evocación Activa';
+        if (recallMode) showToast('Modo Evocación: usa tus puentes y audios para recordar antes de revelar.');
+      });
+
+      // Abrir modales
+      document.getElementById('btn-open-bridge').addEventListener('click', openBridgeModal);
+      document.getElementById('btn-open-voice').addEventListener('click', () => openVoiceModal('c3'));
+      document.getElementById('mc-record-btn').addEventListener('click', () => {
+        closeModal('modal-concept');
+        openVoiceModal(currentConceptModalId);
+      });
+
+      // Cerrar modales
+      document.querySelectorAll('.close-modal').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.target));
+      });
+      ['modal-concept', 'modal-bridge', 'modal-voice'].forEach(id => {
+        document.getElementById(id).addEventListener('click', (e) => {
+          if (e.target.id === id) closeModal(id);
+        });
+      });
+
+      // Selector de estilo de puente
+      document.querySelectorAll('.style-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedBridgeStyle = btn.dataset.style;
+          document.querySelectorAll('.style-opt').forEach(b => {
+            b.classList.remove('border-2', 'border-[#C96442]');
+            b.classList.add('border', 'border-[#1E1D1B]/15');
+          });
+          btn.classList.remove('border', 'border-[#1E1D1B]/15');
+          btn.classList.add('border-2', 'border-[#C96442]');
+        });
+      });
+
+      // Guardar nuevo Puente Humano
+      document.getElementById('bridge-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fromId = document.getElementById('bridge-from').value;
+        const toId = document.getElementById('bridge-to').value;
+        const text = document.getElementById('bridge-text').value.trim();
+
+        if (!text && !sketchHasStrokes) {
+          showToast('Escribe una nota o haz un garabato rápido primero.');
+          return;
+        }
+
+        const cA = getConceptById(fromId);
+        const cB = getConceptById(toId);
+        let posX = 420, posY = 220;
+        if (cA && cB && cA.id !== cB.id) {
+          posX = Math.round((cA.x + cB.x) / 2);
+          posY = Math.round((cA.y + cB.y) / 2) + (Math.random() * 30 - 15);
+        } else if (cA) {
+          posX = Math.min(820, cA.x + 220);
+          posY = cA.y + 120;
+        }
+
+        const sketchData = sketchHasStrokes ? document.getElementById('sketch-canvas').toDataURL('image/png') : null;
+        const newBridge = {
+          id: 'b_' + Date.now(),
+          from: fromId,
+          to: toId || null,
+          style: selectedBridgeStyle,
+          text,
+          rotation: Number(((Math.random() * 4) - 2).toFixed(1)),
+          x: posX,
+          y: posY,
+          mobileOrder: (cA ? cA.mobileOrder : 10) + 1,
+          sketch: sketchData
+        };
+
+        state.bridges.push(newBridge);
+        saveState();
+        closeModal('modal-bridge');
+        renderBoard();
+        showToast('Puente humano adherido al cuaderno');
+      });
+
+      // Grabación de voz
+      document.getElementById('btn-rec-toggle').addEventListener('click', toggleRecording);
+
+      document.getElementById('voice-save-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (recState.isRecording) finishRecording();
+
+        const conceptId = document.getElementById('voice-concept-select').value;
+        const anchor = document.getElementById('voice-anchor').value.trim();
+        const transcript = document.getElementById('voice-transcript').value.trim();
+        if (!anchor) return;
+
+        const vid = 'v_' + Date.now();
+        if (recState.recordedBlobUrl) {
+          sessionAudioBlobs.set(vid, recState.recordedBlobUrl);
+        }
+
+        const now = new Date();
+        const timeStr = `Hoy · ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+        state.voices.unshift({
+          id: vid,
+          conceptId,
+          anchor,
+          transcript,
+          duration: Math.max(2, recState.seconds),
+          simulated: recState.simulatedMode || !recState.recordedBlobUrl,
+          createdAt: timeStr
+        });
+
+        saveState();
+        closeModal('modal-voice');
+        renderBoard();
+        populateVoiceSelects();
+        showToast('Nota de voz adherida al concepto');
+      });
+
+      // Panel lateral Mini-Bitácoras
+      const panel = document.getElementById('journal-panel');
+      document.getElementById('btn-toggle-journal').addEventListener('click', () => {
+        panel.classList.toggle('translate-x-full');
+        if (window.innerWidth >= 1024) {
+          panel.classList.toggle('lg:hidden');
+          setTimeout(drawOrganicConnectors, 60);
+        }
+      });
+      document.getElementById('btn-close-journal').addEventListener('click', () => {
+        panel.classList.add('translate-x-full');
+      });
+
+      // Formulario Mini-Bitácora
+      const jForm = document.getElementById('journal-form');
+      document.getElementById('btn-toggle-new-journal').addEventListener('click', () => {
+        jForm.classList.toggle('hidden');
+      });
+      document.getElementById('btn-cancel-journal').addEventListener('click', () => {
+        jForm.classList.add('hidden');
+      });
+
+      document.querySelectorAll('.mood-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedJournalMood = btn.dataset.mood;
+          document.querySelectorAll('.mood-btn').forEach(b => {
+            b.className = 'mood-btn px-2 py-1.5 rounded-lg text-xs border border-[#1E1D1B]/12 bg-[#FFFDF9] text-[#5C5852] text-left';
+          });
+          btn.className = 'mood-btn px-2 py-1.5 rounded-lg text-xs border border-[#2C4A70] bg-[#2C4A70]/10 text-[#1E1D1B] font-medium text-left';
+        });
+      });
+
+      jForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = document.getElementById('journal-text').value.trim();
+        if (!text) return;
+
+        const now = new Date();
+        const timestamp = `Hoy, ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+        state.journals.unshift({
+          id: 'j_' + Date.now(),
+          mood: selectedJournalMood,
+          text,
+          concepts: Array.from(selectedJournalConcepts),
+          voiceId: document.getElementById('journal-voice-select').value,
+          timestamp
+        });
+
+        saveState();
+        document.getElementById('journal-text').value = '';
+        document.getElementById('journal-voice-select').value = '';
+        selectedJournalConcepts.clear();
+        populateJournalFormHelpers();
+        jForm.classList.add('hidden');
+        renderJournalPanel();
+        showToast('Entrada guardada en tu libreta de campo');
+      });
+
+      // Reset con confirmación inline
+      const resetBar = document.getElementById('reset-confirm-bar');
+      document.getElementById('btn-reset-trigger').addEventListener('click', () => {
+        resetBar.classList.toggle('hidden');
+      });
+      document.getElementById('btn-reset-cancel').addEventListener('click', () => {
+        resetBar.classList.add('hidden');
+      });
+      document.getElementById('btn-reset-confirm').addEventListener('click', () => {
+        stopPlayback();
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        state = {
+          concepts: INITIAL_CONCEPTS,
+          bridges: JSON.parse(JSON.stringify(INITIAL_BRIDGES)),
+          voices: JSON.parse(JSON.stringify(INITIAL_VOICES)),
+          journals: JSON.parse(JSON.stringify(INITIAL_JOURNALS))
+        };
+        resetBar.classList.add('hidden');
+        renderBoard();
+        renderJournalPanel();
+        populateVoiceSelects();
+        showToast('Cuaderno restaurado a su estado original');
+      });
+
+      // Redibujar conectores al cambiar tamaño de ventana
+      window.addEventListener('resize', () => {
+        requestAnimationFrame(drawOrganicConnectors);
+      });
+    }
+
+    function closeModal(id) {
+      if (id === 'modal-voice') stopRecordingCleanup();
+      const modal = document.getElementById(id);
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Arranque
+    window.addEventListener('DOMContentLoaded', () => {
+      initSketchCanvas();
+      initEvents();
+      populateJournalFormHelpers();
+      renderBoard();
+      renderJournalPanel();
+    });
+  </script>
+</body>
+</html>

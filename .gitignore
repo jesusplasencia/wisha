@@ -1,0 +1,9 @@
+node_modules
+dist
+dev-dist
+.env*
+.vercel
+
+# Notas personales: solo en local (el repo es público)
+notas/*/_inbox/
+notas/*/[0-9]*.md
