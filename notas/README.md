@@ -13,7 +13,7 @@ notas/
 Solo se cargan los archivos que empiezan con número (`01-`, `02-`…). Como el repo es público, **aquí solo va contenido académico**.
 
 ## Formato de un módulo
-Frontmatter: `module`, `date` y `why` (tu motivación para estudiar el curso, una o dos frases; se muestra arriba del curso).
+Frontmatter: `module`, `date` y `why` (tu motivación para estudiar el curso, una o dos frases; se muestra arriba del curso). Opcional: `color` y `color2` (hex, p. ej. `#84d19a`) fijan los colores del planeta y mandan sobre el que se guardó en el navegador.
 
 Una línea por idea. Cada línea empieza con una etiqueta; el nombre después de `:` es el pivote al que pertenece.
 

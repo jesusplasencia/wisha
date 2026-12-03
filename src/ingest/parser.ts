@@ -3,13 +3,14 @@ import type { Scene, Tag, Turn } from '../db/schema';
 /** label: name of a [K] pivot. pivot: the pivot label a [!]/[~]/[?] satellite hangs from. */
 export interface ParsedLine { tag: Tag; text: string; label?: string; pivot?: string }
 export interface ParsedModule {
-  title: string; date?: string; why?: string;
+  title: string; date?: string; why?: string; color?: { c: string; c2: string };
   lines: ParsedLine[]; script: Scene[]; coldRecall: string; warnings: string[];
 }
 
 // [K] text  |  [K:4Ds] text  |  [!:Next Token] text
 const TAG_RE = /^\s*[-*]?\s*\[(K|!|~|\?)(?::([^\]]+))?\]\s*(.+)$/i;
 export const MAX_KEY_IDEAS = 7;
+const HEX = /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i;
 
 /** `## Script` body: `### Pivot` starts a scene; `ME:` / `WISHA:` start turns; other lines continue the last turn. */
 function parseScript(src: string): Scene[] {
@@ -83,6 +84,7 @@ export function parseModule(raw: string, fallbackTitle: string): ParsedModule {
     title: meta.module || meta.modulo || fallbackTitle,
     date: meta.date || meta.fecha,
     why: meta.why || undefined,
+    color: HEX.test(meta.color ?? '') ? { c: meta.color, c2: HEX.test(meta.color2 ?? '') ? meta.color2 : meta.color } : undefined,
     lines, script, coldRecall: recall.trim(), warnings,
   };
 }

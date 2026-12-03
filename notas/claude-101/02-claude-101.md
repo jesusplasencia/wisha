@@ -2,6 +2,8 @@
 module: Claude 101
 date: 2026-11-30
 why: I want to use Claude as a daily partner, not a search box: know what it's built on and which feature fits which job.
+color: #84d19a
+color2: #4fb87e
 ---
 
 # Key ideas
