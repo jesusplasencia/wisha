@@ -13,7 +13,7 @@ export async function saveModule(moduleId: string, cert: string, parsed: ParsedM
     const colorIdx = prevModule ? (prevModule.colorIdx ?? count - 1) : count;
     const c = planetColor(colorIdx);
     const planet = prevModule?.color ?? color ?? { c, c2: c };
-    await db.modules.put({ id: moduleId, cert, title: parsed.title, coldRecall: parsed.coldRecall, source, colorIdx, color: planet, updatedAt: Date.now() });
+    await db.modules.put({ id: moduleId, cert, title: parsed.title, coldRecall: parsed.coldRecall, source, why: parsed.why, script: parsed.script, colorIdx, color: planet, updatedAt: Date.now() });
     const existing = new Map((await db.nodes.where('moduleId').equals(moduleId).toArray()).map((n) => [n.id, n]));
     const seen = new Set<string>();
     const rows: Node[] = parsed.lines.map((l, order) => {

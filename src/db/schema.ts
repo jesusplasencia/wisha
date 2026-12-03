@@ -2,7 +2,16 @@ import Dexie, { type EntityTable } from 'dexie';
 
 export type Tag = 'K' | '!' | '~' | '?' | 'margin';
 
-export interface Module { id: string; cert: string; title: string; coldRecall: string; source: string; colorIdx?: number; color?: { c: string; c2: string }; deleted?: boolean; updatedAt: number }
+/** One line of a rehearsal script: ME explains, WISHA answers. */
+export interface Turn { who: 'me' | 'wisha'; text: string }
+/** A short dialogue about one pivot (or the course "Intro"). */
+export interface Scene { pivot: string; turns: Turn[] }
+
+export interface Module {
+  id: string; cert: string; title: string; coldRecall: string; source: string;
+  why?: string; script?: Scene[];
+  colorIdx?: number; color?: { c: string; c2: string }; deleted?: boolean; updatedAt: number;
+}
 export interface Node {
   id: string; moduleId: string; tag: Tag; text: string; order: number;
   label?: string; pivot?: string;

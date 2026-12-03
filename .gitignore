@@ -2,8 +2,10 @@ node_modules
 dist
 dev-dist
 .env*
+!.env.example
 .vercel
 
-# Notas personales: solo en local (el repo es público)
+# Notas: los módulos numerados (NN-*.md) SÍ se versionan (solo contenido académico).
+# Lo personal vive solo en local:
 notas/*/_inbox/
-notas/*/[0-9]*.md
+notas/*/_personal*

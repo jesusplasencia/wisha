@@ -4,9 +4,10 @@ import { exportObsidian } from './export/obsidian';
 import { Splash } from './views/Splash';
 import { Universe } from './views/Universe';
 import { Feed } from './views/Feed';
+import { Coach } from './views/Coach';
 
 export function App() {
-  const [screen, setScreen] = useState<'splash' | 'universe' | 'feed'>('splash');
+  const [screen, setScreen] = useState<'splash' | 'universe' | 'feed' | 'coach'>('splash');
   const ready = useMemo(() => ingestLocalNotes().then((r) => r.warnings.forEach((w) => console.warn('[wisha]', w))), []);
 
   const download = async () => {
@@ -16,7 +17,9 @@ export function App() {
     a.click();
   };
 
-  if (screen === 'splash') return <Splash ready={ready} onDone={() => setScreen('universe')} />;
-  if (screen === 'feed') return <Feed onClose={() => setScreen('universe')} />;
-  return <Universe onFeed={() => setScreen('feed')} onExport={download} />;
+  const home = () => setScreen('universe');
+  if (screen === 'splash') return <Splash ready={ready} onDone={home} />;
+  if (screen === 'feed') return <Feed onClose={home} />;
+  if (screen === 'coach') return <Coach onClose={home} />;
+  return <Universe onFeed={() => setScreen('feed')} onCoach={() => setScreen('coach')} onExport={download} />;
 }
